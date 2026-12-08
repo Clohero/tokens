@@ -11,7 +11,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        // Сумма трат текущего пользователя за текущий месяц по каждой категории (один запрос)
+
         $sums = Expense::query()
             ->where('user_id', $request->user()->id)
             ->whereBetween('spent_at', [
@@ -43,7 +43,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** ok: < 80%, warning: 80–100%, danger: > 100%, no_limit: лимита нет. */
     private function status(int $spent, ?int $limit): string
     {
         if ($limit === null) {
@@ -51,7 +50,7 @@ class DashboardController extends Controller
         }
 
         if ($spent === 0) {
-            return 'ok'; // нет трат за месяц
+            return 'ok';
         }
 
         if ($spent > $limit) {
@@ -61,7 +60,6 @@ class DashboardController extends Controller
         return $spent * 100 >= $limit * 80 ? 'warning' : 'ok';
     }
 
-    /** Целый процент использования лимита (без округления вверх, чтобы совпадать со статусом). */
     private function percent(int $spent, ?int $limit): ?int
     {
         if ($limit === null) {

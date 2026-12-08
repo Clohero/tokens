@@ -20,10 +20,6 @@
                     class="form-control @error('password') is-invalid @enderror">
                 @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="remember" id="remember">
-                <label class="form-check-label" for="remember">Запомнить меня</label>
-            </div>
             <button class="btn btn-primary" type="submit">Войти</button>
             <a class="ms-2" href="{{ route('register') }}">Регистрация</a>
         </form>

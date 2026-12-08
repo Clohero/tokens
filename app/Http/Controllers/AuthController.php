@@ -46,7 +46,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create($data); // пароль хэшируется кастом 'hashed' в модели
+        $user = User::create($data);
 
         Auth::login($user);
         $request->session()->regenerate();
