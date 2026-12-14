@@ -9,74 +9,60 @@ use Illuminate\Database\Seeder;
 
 class ExpenseSeeder extends Seeder
 {
-    private const TOTAL = 150;
-
-    public function run(): void
+    public function run()
     {
-        // Идемпотентность: если траты уже есть, ничего не добавляем
-        if (Expense::exists()) {
-            $this->command?->info('Траты уже есть, пропускаю.');
+        // Если траты уже есть, второй раз ничего не добавляем
+        if (Expense::count() > 0) {
             return;
         }
 
         $users = User::all();
-        $categories = Category::all()->keyBy('slug');
+        $categories = Category::all();
+        $chat = Category::where('slug', 'chat')->first();
+        $homework = Category::where('slug', 'domashnee-zadanie')->first();
 
-        $monthStart = now()->startOfMonth();
-        $windowStart = now()->subMonthsNoOverflow(2)->startOfMonth(); // последние три месяца
-        $prevMonthEnd = now()->subMonthNoOverflow()->endOfMonth();
-
-        $chat = $categories['chat'];
-        $homework = $categories['domashnee-zadanie'];
-
-        // Демонстрационные траты в текущем месяце для каждого пользователя
         foreach ($users as $user) {
-            // «Чат»: перерасход, 115% лимита
-            foreach ($this->split((int) round($chat->monthly_limit * 1.15), 3) as $amount) {
+            // «Чат»: лимит 3000, тратим 3450 (перерасход)
+            foreach ([1200, 1100, 1150] as $amount) {
                 Expense::factory()->create([
                     'user_id' => $user->id,
                     'category_id' => $chat->id,
                     'amount' => $amount,
-                    'spent_at' => fake()->dateTimeBetween($monthStart, 'now'),
+                    'spent_at' => now()->startOfMonth()->addDays(rand(0, now()->day - 1)),
                 ]);
             }
 
-            // «Домашнее задание»: приближение к лимиту, ровно 85%
-            foreach ($this->split((int) round($homework->monthly_limit * 0.85), 5) as $amount) {
+            // «Домашнее задание»: лимит 30000, тратим 25500 (это 85%)
+            foreach ([5000, 5000, 5000, 5000, 5500] as $amount) {
                 Expense::factory()->create([
                     'user_id' => $user->id,
                     'category_id' => $homework->id,
                     'amount' => $amount,
-                    'spent_at' => fake()->dateTimeBetween($monthStart, 'now'),
+                    'spent_at' => now()->startOfMonth()->addDays(rand(0, now()->day - 1)),
                 ]);
             }
         }
 
-        // Остальные траты случайно распределяем до 150 штук
-        $demoSlugs = ['chat', 'domashnee-zadanie'];
-        $remaining = self::TOTAL - Expense::count();
+        // Остальные траты: случайные, всего должно стать 150
+        $from = now()->startOfMonth()->subMonths(2);
+        $endOfLastMonth = now()->startOfMonth()->subDay();
+        $left = 150 - Expense::count();
 
-        for ($i = 0; $i < $remaining; $i++) {
+        for ($i = 0; $i < $left; $i++) {
             $category = $categories->random();
 
-            // У демо-категорий текущий месяц не трогаем, чтобы 115% и 85% остались точными
-            $to = in_array($category->slug, $demoSlugs, true) ? $prevMonthEnd : now();
+            if ($category->id == $chat->id || $category->id == $homework->id) {
+                // в этих двух категориях текущий месяц уже заполнен, берём прошлые месяцы
+                $date = fake()->dateTimeBetween($from, $endOfLastMonth);
+            } else {
+                $date = fake()->dateTimeBetween($from, 'now');
+            }
 
             Expense::factory()->create([
                 'user_id' => $users->random()->id,
                 'category_id' => $category->id,
-                'spent_at' => fake()->dateTimeBetween($windowStart, $to),
+                'spent_at' => $date,
             ]);
         }
-    }
-
-    /** Делит сумму на части, остаток уходит в последнюю. */
-    private function split(int $total, int $parts): array
-    {
-        $base = intdiv($total, $parts);
-        $chunks = array_fill(0, $parts, $base);
-        $chunks[$parts - 1] += $total - $base * $parts;
-
-        return $chunks;
     }
 }

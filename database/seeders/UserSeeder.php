@@ -1,28 +1,25 @@
 <?php
 
 namespace Database\Seeders;
-use App\Models\User;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void
+    public function run()
     {
         $users = [
             ['name' => 'Анна Смирнова', 'email' => 'anna@example.com'],
-            ['name' => 'Игорь Петров',  'email' => 'igor@example.com'],
+            ['name' => 'Игорь Петров', 'email' => 'igor@example.com'],
             ['name' => 'Мария Иванова', 'email' => 'maria@example.com'],
         ];
 
-        foreach ($users as $data) {
-            if (User::where('email', $data['email'])->doesntExist()) {
-                User::factory()->create($data); // пароль у всех: password
-            }
+        foreach ($users as $user) {
+            User::firstOrCreate(
+                ['email' => $user['email']],
+                ['name' => $user['name'], 'password' => 'password']
+            );
         }
     }
 }
